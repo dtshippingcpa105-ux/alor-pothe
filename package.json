@@ -1,0 +1,11 @@
+{
+  "name": "alor-pothe",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node --test",
+    "preview": "node preview.mjs",
+    "restart:preview": "node --watch preview.mjs"
+  }
+}
