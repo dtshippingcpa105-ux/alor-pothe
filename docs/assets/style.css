@@ -283,3 +283,6 @@ button.icon-button:hover { background: var(--tile); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; }
 }
+
+.lesson-points { margin: 12px 0 4px; padding-inline-start: 1.1rem; display: grid; gap: 7px; color: var(--muted); line-height: 1.75; }
+.lesson-points strong { color: var(--text); font-weight: 650; }
