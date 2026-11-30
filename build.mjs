@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { guidance, history, journeys, library, pages, prayers, seerah } from './content.mjs';
 import { icon } from './icons.mjs';
+import { lessons } from './lessons.mjs';
 import { getDailyEvidence, getPublicContent } from './reviewed-content.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -188,15 +189,20 @@ function interior(metadata, contents, href, parent = []) {
   </div></main>`;
 }
 
-function sectionList(entries, extra = () => '') {
+function lessonList(points = []) {
+  if (!points.length) return '';
+  return `<ul class="lesson-points">${points.map(([lead, text]) => `<li><strong>${escape(lead)}:</strong> ${escape(text)}</li>`).join('')}</ul>`;
+}
+
+function sectionList(entries, extra = () => '', page = '') {
   return `<div class="reading-grid">${entries.map(([id, title, description, glyph]) => {
     const ready = extra(id);
-    return `<section id="${id}" class="reading-panel"><div class="reading-head"><span class="tile-icon">${icon(glyph)}</span><h2>${title}</h2></div><p>${description}</p>${ready || badge(pending)}</section>`;
+    return `<section id="${id}" class="reading-panel"><div class="reading-head"><span class="tile-icon">${icon(glyph)}</span><h2>${title}</h2></div><p>${description}</p>${lessonList(lessons[page]?.[id])}${ready || badge(pending)}</section>`;
   }).join('')}</div>`;
 }
 
-function topicPage(entries, extra = () => '') {
-  return `<nav class="jump-list" aria-label="এই পাতায়">${entries.map(([id, title]) => `<a href="#${id}">${title}</a>`).join('')}</nav>${sectionList(entries, extra)}`;
+function topicPage(entries, extra = () => '', page = '') {
+  return `<nav class="jump-list" aria-label="এই পাতায়">${entries.map(([id, title]) => `<a href="#${id}">${title}</a>`).join('')}</nav>${sectionList(entries, extra, page)}`;
 }
 
 const draftNote = text => `<div class="notice">${badge(pending)}<p>${text}</p></div>`;
@@ -219,7 +225,7 @@ const historyTopics = [
   ['research', 'গবেষণার সূচনা', 'বিশ্ব ও বাংলার ইতিহাসের প্রাথমিক পাঠতালিকা।', 'books']
 ];
 const pageBodies = {
-  journey: () => topicPage(journeys),
+  journey: () => topicPage(journeys, undefined, 'journey'),
   'quran-hadith': href => `${dailyCards(href)}
     ${topicPage([
       ['reading-quran', 'কুরআন শেখা', 'আরবি পাঠ, বাংলা অর্থানুবাদ ও তাফসিরে প্রবেশের পাঠ।', 'book'],
@@ -228,9 +234,9 @@ const pageBodies = {
     ${prose('সূত্র কীভাবে মিলিয়ে দেখা হবে', `<p>আয়াতের জন্য সূরা, আয়াত নম্বর, মূলপাঠ ও অনুবাদের সংস্করণ মিলিয়ে দেখা হবে। হাদিসের জন্য গ্রন্থ, অধ্যায়, সংস্করণ, নম্বর ও প্রযোজ্য মূল্যায়ন উল্লেখ করা হবে।</p>${sourceLinks([sources.tanzil, sources.tafsir, sources.hadith])}${arrowLink(href('editorial'), 'সম্পাদকীয় পদ্ধতি দেখুন')}`)}`,
   prayer: () => topicPage([...prayers,
     ['daily-deeds', 'দৈনন্দিন আমল', 'সকাল-সন্ধ্যার যিকর, ঘুম, খাবার ও দৈনন্দিন কাজের পাঠসূচি।', 'hands'],
-    ['learn-prayer', 'নামাজ শেখা', 'অজু, নামাজের প্রস্তুতি, জুমা, সফর ও অসুস্থতায় প্রাসঙ্গিক বিষয়।', 'book']]),
-  guidance: () => topicPage(guidance),
-  seerah: () => topicPage(seerah),
+    ['learn-prayer', 'নামাজ শেখা', 'অজু, নামাজের প্রস্তুতি, জুমা, সফর ও অসুস্থতায় প্রাসঙ্গিক বিষয়।', 'book']], undefined, 'prayer'),
+  guidance: () => topicPage(guidance, undefined, 'guidance'),
+  seerah: () => topicPage(seerah, undefined, 'seerah'),
   history: () => `<figure class="history-photo" id="masjid-al-aqsa">
     <img src="../assets/masjid-al-aqsa.jpg" width="1280" height="719" decoding="async" alt="আল-কিবলি মসজিদের পাথরের খিলান, ধূসর গম্বুজ ও সামনের খোলা চত্বর">
     <figcaption>
@@ -238,13 +244,13 @@ const pageBodies = {
       <p>জেরুজালেমের মসজিদুল আকসা প্রাঙ্গণে আল-কিবলি মসজিদ।</p>
       <p class="history-photo-credit">ছবি <a href="https://commons.wikimedia.org/wiki/File:Al-Aqsa_Mosque_(Jerusalem).jpg" lang="en">Yazan Jwailes</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" lang="en">CC BY-SA 4.0</a></p>
     </figcaption>
-  </figure>` + topicPage(historyTopics, id => id === 'research' ? sourceLinks([sources.world, sources.bengal]) + badge(pending) : ''),
+  </figure>` + topicPage(historyTopics, id => id === 'research' ? sourceLinks([sources.world, sources.bengal]) + badge(pending) : '', 'history'),
   library: href => topicPage(library.filter(([id]) => id !== 'articles'), id => {
     const listed = articles.filter(article => article.topic === id);
     const references = id === 'dua' ? evidenceFor(record => record.isDua === true) : '';
     return (listed.length ? articleListing(listed, href) : badge(pending)) + references
       + (libraryLinks[id] ? arrowLink(href(...libraryLinks[id]), 'সংশ্লিষ্ট পাঠ দেখুন') : '');
-  }) + prose('প্রবন্ধ', arrowLink(href('articles'), 'সব প্রবন্ধ দেখুন')),
+  }, 'library') + prose('প্রবন্ধ', arrowLink(href('articles'), 'সব প্রবন্ধ দেখুন')),
   articles: href => articleListing(articles, href),
   about: href => draftNote('এই পরিচিতির ভাষা সম্পাদকীয় পর্যালোচনার অপেক্ষায়।')
     + prose('আমাদের উদ্দেশ্য', '<p>আলোর পথে বাংলাভাষী পাঠকের জন্য ইসলামের প্রাথমিক শিক্ষা, দৈনন্দিন আমল, জীবনঘনিষ্ঠ বিষয়, সিরাত ও ইতিহাসের পাঠ সাজায়।</p>')
@@ -255,8 +261,16 @@ const pageBodies = {
     + prose('প্রকাশের অবস্থা', '<ol><li>খসড়া</li><li>পর্যালোচনা অপেক্ষমাণ</li><li>অনুমোদিত</li><li>প্রকাশিত</li></ol><p>কোনো প্রকাশিত দলিল বা ব্যাখ্যা সংশোধনের প্রয়োজন হলে সংশোধিত সংস্করণ আবার পর্যালোচনায় যাবে।</p>')
     + prose('সংশোধন ও ব্যক্তিগত মাসআলা', `<p>ফতোয়া নয়। এই সাইটের পাঠগুলো শিক্ষামূলক। ব্যক্তিগত মাসআলার জন্য যোগ্য আলেমের সঙ্গে কথা বলুন।</p>${arrowLink(href('corrections'), 'তথ্য সংশোধনের অনুরোধ')}`),
   corrections: href => prose('অনুরোধের সঙ্গে যা রাখবেন', `<ol><li>পাতার লিংক ও শিরোনাম</li><li>যে অংশটিতে সমস্যা দেখেছেন, তার বিবরণ</li><li>সম্ভব হলে সঠিক তথ্য, সূত্র বা গ্রন্থের সংস্করণ</li></ol><p>অনুরোধ পাঠানোর ঠিকানা যোগাযোগ পাতায় যোগ করা হবে।</p>${arrowLink(href('contact'), 'যোগাযোগ পাতা')}`),
-  privacy: () => draftNote('পূর্ণ গোপনীয়তা নীতি এখানে প্রকাশ করা হবে। এই প্রিভিউ শুধু আপনার ব্রাউজারে থিমের পছন্দ সংরক্ষণ করে।'),
-  terms: () => draftNote('পূর্ণ ব্যবহারের শর্তাবলি এখানে প্রকাশ করা হবে।')
+  privacy: href => draftNote('এটি গোপনীয়তা নীতির খসড়া; আইনি পর্যালোচনার পর চূড়ান্ত হবে।')
+    + prose('আমরা কী তথ্য সংগ্রহ করি', '<p>এই সাইটে কোনো অ্যাকাউন্ট, ফর্ম, কুকি বা বিশ্লেষণ (অ্যানালিটিক্স) টুল নেই। আমরা আপনার নাম, ইমেইল বা অন্য কোনো ব্যক্তিগত তথ্য সংগ্রহ করি না।</p>')
+    + prose('আপনার ব্রাউজারে যা থাকে', '<p>আপনি হালকা বা গাঢ় মোড বেছে নিলে সেই পছন্দটি শুধু আপনার ব্রাউজারের লোকাল স্টোরেজে থাকে। এটি আমাদের কাছে পাঠানো হয় না; ব্রাউজারের ডেটা মুছে ফেললে এটিও মুছে যায়।</p>')
+    + prose('হোস্টিং', '<p>সাইটটি GitHub Pages-এ প্রকাশিত। পরিষেবা চালাতে GitHub নিজস্ব নীতি অনুযায়ী ভিজিটরের আইপি ঠিকানার মতো প্রযুক্তিগত তথ্য লগ করতে পারে।</p><ul class="sources"><li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub-এর গোপনীয়তা বিবৃতি</a></li></ul>')
+    + prose('পরিবর্তন ও যোগাযোগ', `<p>ভবিষ্যতে যোগাযোগ ফর্ম বা অ্যাকাউন্ট যোগ হলে এই নীতি হালনাগাদ করা হবে।</p>${arrowLink(href('contact'), 'যোগাযোগ পাতা')}`),
+  terms: href => draftNote('এটি ব্যবহারের শর্তাবলির খসড়া; আইনি পর্যালোচনার পর চূড়ান্ত হবে।')
+    + prose('শিক্ষামূলক উদ্দেশ্য', '<p>আলোর পথের পাঠগুলো সাধারণ শিক্ষার জন্য। এগুলো ফতোয়া নয়; ব্যক্তিগত মাসআলার জন্য যোগ্য আলেমের পরামর্শ নিন।</p>')
+    + prose('বিষয়বস্তুর ব্যবহার', '<p>ব্যক্তিগত পাঠ ও অ-বাণিজ্যিক শিক্ষার জন্য সূত্রসহ (আলোর পথে ও পাতার লিংক) বিষয়বস্তু শেয়ার করতে পারেন। কুরআনের অনুবাদ, হাদিসের সংস্করণ ও ছবির ক্ষেত্রে সংশ্লিষ্ট উৎসের নিজস্ব লাইসেন্স প্রযোজ্য।</p>')
+    + prose('নির্ভুলতা', `<p>আমরা সূত্র মিলিয়ে প্রকাশের চেষ্টা করি, তবু ভুল থাকতে পারে। কোনো ভুল চোখে পড়লে জানান।</p>${arrowLink(href('corrections'), 'তথ্য সংশোধনের অনুরোধ')}`)
+    + prose('বাইরের লিংক', '<p>সাইটে অন্য ওয়েবসাইটের লিংক থাকতে পারে; সেসব সাইটের বিষয়বস্তু ও নীতির দায় তাদের নিজেদের।</p>')
 };
 
 function articlePage(article, href) {
